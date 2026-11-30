@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Locked In</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Locked In">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#c8f169">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout: sticky header + tabs, summary tiles, then filterable lists. Utilitarian dashboard. */
+:root{
+  --bg:#f4f6f5; --surface:#ffffff; --ink:#16231f; --muted:#5d6e68; --line:#dce3e0;
+  --accent:#0f6b5c; --accent-ink:#ffffff; --accent-soft:#dff0ec; --lime:#c8f169; --lime-ink:#1d2b05;
+  --good:#1b7a3d; --good-soft:#dff3e5; --warn:#a15c00; --warn-soft:#fbecd0; --bad:#b3261e; --bad-soft:#f9dedc; --info:#2457a6; --info-soft:#e0eafa;
+  --font:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif; --mono:'JetBrains Mono',ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1715; --surface:#16211e; --ink:#e6efec; --muted:#98aaa4; --line:#26362f;
+  --accent:#4cc3ae; --accent-ink:#06231d; --accent-soft:#17352e; --lime:#c8f169; --lime-ink:#1d2b05;
+  --good:#6fd08e; --good-soft:#173824; --warn:#f0b050; --warn-soft:#3b2b0e; --bad:#f28b82; --bad-soft:#3d1a18; --info:#8fb4f2; --info-soft:#18284a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1715; --surface:#16211e; --ink:#e6efec; --muted:#98aaa4; --line:#26362f;
+  --accent:#4cc3ae; --accent-ink:#06231d; --accent-soft:#17352e; --lime:#c8f169; --lime-ink:#1d2b05;
+  --good:#6fd08e; --good-soft:#173824; --warn:#f0b050; --warn-soft:#3b2b0e; --bad:#f28b82; --bad-soft:#3d1a18; --info:#8fb4f2; --info-soft:#18284a; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.5}
+h1,h2,h3{margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+header.top{background:var(--surface);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between;padding-top:16px;padding-bottom:0}
+.brand h1{font-size:24px;font-weight:800;letter-spacing:-.03em;display:inline-block;background:var(--lime);color:var(--lime-ink);padding:0 8px;border-radius:6px;transform:rotate(-1.5deg)}
+.brand p{margin:6px 0 0;color:var(--muted);font-size:13px;font-family:var(--mono)}
+.sync{font-size:12px;color:var(--muted);font-family:var(--mono);display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--warn)}
+.dot.ok{background:var(--good)}
+nav.tabs{display:flex;gap:4px;width:100%;overflow-x:auto;margin-top:12px}
+nav.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap}
+nav.tabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+main{padding:20px 0 64px}
+section.panel[hidden]{display:none}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:20px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.tile b{display:block;font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
+.tile span{font-size:12.5px;color:var(--muted)}
+.tile.alert b{color:var(--warn)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600;cursor:pointer;color:var(--muted)}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn{background:var(--accent);color:var(--accent-ink);border:0;border-radius:8px;padding:9px 16px;font-weight:700;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--line)}
+.btn.danger{background:transparent;color:var(--bad);border:1px solid var(--line)}
+.btn.small{padding:5px 10px;font-size:13px}
+.btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn[disabled]{opacity:.55;cursor:default}
+input[type=search],input[type=text],input[type=url],input[type=date],select,textarea{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.bar input[type=search]{width:220px}
+.list{display:flex;flex-direction:column;gap:10px}
+.job{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;grid-template-columns:1fr auto;gap:6px 16px}
+.job.s-Saved{border-left-color:var(--muted)} .job.s-Applied{border-left-color:var(--info)} .job.s-Interview{border-left-color:var(--warn)} .job.s-Offer{border-left-color:var(--good)} .job.s-Rejected{border-left-color:var(--bad)}
+.job.v-PASS{border-left-color:var(--good)} .job.v-MARGINAL{border-left-color:var(--warn)} .job.v-FAIL{border-left-color:var(--bad)}
+.job h3{font-size:16px;font-weight:700}
+.job .co{color:var(--muted);font-size:14px}
+.meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--muted);grid-column:1/-1}
+.meta b{color:var(--ink);font-weight:600}
+.note{grid-column:1/-1;font-size:13.5px;margin:0;white-space:pre-wrap}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+.p-Saved{background:var(--line);color:var(--ink)} .p-Applied{background:var(--info-soft);color:var(--info)} .p-Interview{background:var(--warn-soft);color:var(--warn)} .p-Offer{background:var(--good-soft);color:var(--good)} .p-Rejected{background:var(--bad-soft);color:var(--bad)}
+.p-PASS{background:var(--good-soft);color:var(--good)} .p-MARGINAL{background:var(--warn-soft);color:var(--warn)} .p-FAIL{background:var(--bad-soft);color:var(--bad)}
+.fu{background:var(--warn-soft);color:var(--warn)}
+.flags{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
+.flag{font-size:12px;border:1px solid var(--line);border-radius:6px;padding:1px 8px;color:var(--muted)}
+.flag.w{background:var(--warn-soft);border-color:transparent;color:var(--warn)}
+.ev{grid-column:1/-1;background:var(--accent-soft);border-radius:8px;padding:8px 10px;font-size:13.5px}
+.ev b{font-variant-numeric:tabular-nums}
+.acts{display:flex;gap:6px;align-items:flex-start;justify-content:flex-end;flex-wrap:wrap}
+.empty{background:var(--surface);border:1px dashed var(--line);border-radius:10px;padding:28px 18px;text-align:center;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px}
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:820px){.two{grid-template-columns:1fr}}
+.cv h2{font-size:22px;font-weight:800}
+.cv .role{color:var(--accent);font-weight:700;margin:2px 0 4px}
+.cv .contact{font-family:var(--mono);font-size:12.5px;color:var(--muted)}
+.cv h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:18px 0 6px;border-bottom:1px solid var(--line);padding-bottom:4px}
+.cv .exp{margin-bottom:12px}
+.cv .exp h4{margin:0;font-size:15px}
+.cv .exp .sub{font-size:13px;color:var(--muted)}
+.cv ul{margin:6px 0 0;padding-left:18px}
+.cv li{margin-bottom:4px}
+.cv li.flag{background:var(--warn-soft);border-radius:4px;padding:1px 4px;margin-left:-4px;border:0;color:inherit;font-size:inherit}
+.skills{display:flex;flex-wrap:wrap;gap:6px;padding:0;list-style:none}
+.skills li{background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:2px 8px;font-size:13px;margin:0}
+.rev{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.rev label{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;cursor:pointer}
+.rev label.done{opacity:.55}
+.rev input{margin-top:4px;width:16px;height:16px;accent-color:var(--accent)}
+.rev .t{font-weight:700;font-size:14px}
+.rev .d{grid-column:2;font-size:13.5px;color:var(--muted)}
+.sev{font-size:11px;font-weight:800;border-radius:4px;padding:1px 6px;margin-right:6px;vertical-align:1px}
+.sev.hi{background:var(--bad-soft);color:var(--bad)} .sev.mid{background:var(--warn-soft);color:var(--warn)} .sev.ok{background:var(--good-soft);color:var(--good)}
+.ver{display:grid;gap:8px}
+.kw{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.kw span{border-radius:6px;padding:2px 9px;font-size:13px;font-family:var(--mono)}
+.kw .y{background:var(--good-soft);color:var(--good)} .kw .n{background:var(--bad-soft);color:var(--bad)}
+.score{font-size:40px;font-weight:800;font-variant-numeric:tabular-nums}
+.hint{color:var(--muted);font-size:13px;margin:4px 0 10px}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-start;justify-content:center;padding:24px 16px;overflow:auto;z-index:10}
+.overlay[hidden]{display:none}
+.modal{background:var(--surface);border-radius:14px;width:100%;max-width:560px;padding:20px}
+.modal h2{font-size:18px;margin-bottom:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+@media(max-width:520px){.grid2{grid-template-columns:1fr}}
+.grid2 .full{grid-column:1/-1}
+.f label{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:3px}
+.foot{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+@media (prefers-reduced-motion:no-preference){.job,.tile{transition:box-shadow .15s}.job:hover{box-shadow:0 2px 10px rgba(0,0,0,.08)}}
+/* Phone (iPhone Safari): 16px inputs stop auto-zoom, bigger tap targets, single-column cards, notch-safe edges */
+html{-webkit-text-size-adjust:100%}
+.wrap{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+main{padding-bottom:max(64px,env(safe-area-inset-bottom))}
+nav.tabs{-webkit-overflow-scrolling:touch;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+@media(max-width:600px){
+  input[type=search],input[type=text],input[type=url],input[type=date],select,textarea{font-size:16px}
+  .bar input[type=search]{width:100%;flex:1 1 100%}
+  .bar .btn{flex:1 1 auto}
+  .chip{padding:8px 14px}
+  .btn{padding:11px 16px}
+  .btn.small{padding:9px 14px}
+  nav.tabs{gap:0}
+  nav.tabs button{padding:12px 10px;font-size:14px}
+  .job{grid-template-columns:1fr;padding:12px}
+  .job .acts{justify-content:flex-start}
+  .tile b{font-size:22px}
+  .modal{padding:16px;border-radius:12px}
+  .card{padding:14px}
+  .score{font-size:34px}
+  .cv h2{font-size:20px}
+  .overlay{padding:12px 8px}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><h1>Locked In</h1><p>// Amelia's job hunt HQ · Quality &amp; Data Analytics</p></div>
+    <div class="sync" id="sync"><span class="dot" id="dot"></span><span id="syncTxt">Saved in this browser</span></div>
+    <nav class="tabs" role="tablist" aria-label="Menu">
+      <button role="tab" aria-selected="true" data-tab="picks">Job Picks</button>
+      <button role="tab" aria-selected="false" data-tab="jobs">Tracker</button>
+      <button role="tab" aria-selected="false" data-tab="cv">CV Review</button>
+      <button role="tab" aria-selected="false" data-tab="match">CV Match</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- TAB: PICKS -->
+  <section class="panel" id="tab-picks">
+    <div class="tiles" id="pickTiles"></div>
+    <p class="hint" id="pickNote"></p>
+    <div class="bar">
+      <div class="chips" id="pickChips" role="group" aria-label="Filter picks"></div>
+    </div>
+    <div class="list" id="pickList"></div>
+  </section>
+
+  <!-- TAB: TRACKER -->
+  <section class="panel" id="tab-jobs" hidden>
+    <div class="tiles" id="tiles"></div>
+    <div class="bar">
+      <div class="chips" id="chips" role="group" aria-label="Filter status"></div>
+      <input type="search" id="q" placeholder="Search company or role" aria-label="Search">
+      <button class="btn ghost" id="exportBtn" hidden>Export CSV</button>
+      <button class="btn" id="addBtn">+ Add job</button>
+    </div>
+    <div class="list" id="list"></div>
+  </section>
+
+  <!-- TAB: CV REVIEW -->
+  <section class="panel" id="tab-cv" hidden>
+    <div class="two">
+      <article class="card cv" id="cvView" aria-label="CV content"></article>
+      <div>
+        <div class="card">
+          <h2 style="font-size:18px">Review notes</h2>
+          <p class="hint">Based on <code>cv.md</code> (updated 20 Nov 2026: shorter bullets, 3-line summary). This list is only your to-do tracker: ticking an item does not change the CV, which is edited in <code>cv.md</code>.</p>
+          <div id="revProgress" style="font-weight:700"></div>
+          <div class="rev" id="rev"></div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <h2 style="font-size:18px">CV versions in use</h2>
+          <p class="hint">These names show up as options when you log an application.</p>
+          <div class="ver" id="verList"></div>
+          <form id="verForm" style="display:flex;gap:8px;margin-top:10px">
+            <input type="text" id="verName" placeholder="e.g. CV_Data Analyst_v3" aria-label="New CV version name">
+            <button class="btn ghost" type="submit">Add</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB: CV MATCH -->
+  <section class="panel" id="tab-match" hidden>
+    <div class="two">
+      <div class="card">
+        <h2 style="font-size:18px">Paste a job description</h2>
+        <p class="hint">The text is compared with your CV inside this browser only. Nothing is sent anywhere.</p>
+        <textarea id="jd" rows="14" placeholder="Paste the job description (English or Indonesian)..."></textarea>
+        <div class="foot" style="justify-content:flex-start">
+          <button class="btn" id="runMatch">Check match</button>
+          <button class="btn ghost" id="clearMatch">Clear</button>
+        </div>
+      </div>
+      <div class="card" id="matchOut"><p class="hint" style="margin:0">Results show up here: job keywords already in your CV and the ones missing.</p></div>
+    </div>
+  </section>
+</main>
+
+<!-- Form -->
+<div class="overlay" id="ov" hidden>
+  <form class="modal f" id="form" role="dialog" aria-modal="true" aria-labelledby="mt">
+    <h2 id="mt">Add job</h2>
+    <div class="grid2">
+      <div><label for="f_company">Company</label><input type="text" id="f_company" required></div>
+      <div><label for="f_title">Role</label><input type="text" id="f_title" required></div>
+      <div><label for="f_loc">Location / work setup</label><input type="text" id="f_loc" placeholder="Jakarta, hybrid"></div>
+      <div><label for="f_sal">Salary (IDR)</label><input type="text" id="f_sal" placeholder="e.g. 18-22M"></div>
+      <div class="full"><label for="f_url">Job link</label><input type="url" id="f_url" placeholder="https://"></div>
+      <div><label for="f_status">Status</label><select id="f_status"></select></div>
+      <div><label for="f_src">Source</label><input type="text" id="f_src" placeholder="LinkedIn, Glints, Kalibrr..."></div>
+      <div><label for="f_found">Date found</label><input type="date" id="f_found"></div>
+      <div><label for="f_applied">Date applied</label><input type="date" id="f_applied"></div>
+      <div class="full"><label for="f_cv">CV sent</label><select id="f_cv"></select></div>
+      <div class="full"><label for="f_notes">Notes</label><textarea id="f_notes" rows="3" placeholder="Recruiter name, interview schedule, prep to-dos"></textarea></div>
+    </div>
+    <div class="foot">
+      <button type="button" class="btn danger" id="delBtn" hidden>Delete</button>
+      <button type="button" class="btn ghost" id="cancelBtn">Cancel</button>
+      <button type="submit" class="btn">Save</button>
+    </div>
+  </form>
+</div>
+
+<script>
+/* ---------- CV data (from cv.md) ---------- */
+const CV={
+ name:'Amelia Yuniarti', role:'Assistant Quality Analysis Manager | Quality & Data Analytics', contact:'Jakarta, Indonesia',
+ summary:'Information Systems graduate (GPA 3.53/4.00) with 12+ years in Quality Analytics, Business Intelligence, and Customer Experience Operations. Cut DSAT+ Agent Assisted to 9.63%, migrated OVO transaction tables from GCP to AWS, and built the InsightHub Single Source of Truth dashboards (Power BI, Tableau, Superset).',
+ exp:[
+  {co:'Grab Indonesia, PT',title:'Assistant Quality Analysis Manager | Quality & Data Analyst (Grab Support & GrabKios)',date:'May 2016 - Present',pts:[
+   ['Quality Transformation & DSAT Root-Cause Analytics: designed the SIGAP-DSAT root-cause framework and the Agent DSAT+ Accountability (ADA) and DSAT+ Scrubbing dashboards (SQL, Power BI, BriX AI tool).',0],
+   ['Cut DSAT+ Agent Assisted to 9.63% (-0.85pp) and OVO DSAT+ to 8.54% vs. an 11% target; set up daily coaching across BPO partners (CNX, TP, IGT).',0],
+   ['Cloud Migration & OVO Data Infrastructure: migrated OVO transaction tables from Google Cloud Platform (GCP) to Amazon Web Services (AWS) and built Dynamics 365 reporting dashboards, removing legacy reporting latency.',0],
+   ['Standardized CPT/IPT (0.06% CPT) and UDR (88.42% vs. 87.5% target) metrics across OVO reporting.',0],
+   ['Unified Operational Visibility: built Project InsightHub, a centralized Single Source of Truth consolidating Dynamics 365 and offline operational data across Lines of Business.',0],
+   ['Moved RTFM monitoring from Google Sheets to Stone Monkey, generating ~$2,850/month (~$34,200/year) in estimated efficiency and cost savings.',0],
+   ['Financial Governance & Budget Control: built the GS Expense Tracking Dashboard consolidating BPO vendor, staff, and operational costs across 6 platforms against Oracle and Beeline financial records.',0],
+   ['Isolated non-core GS+ project hours to establish accurate Cost Per Contact (CPC) reporting.',0],
+   ['Safety Escalation & SLA Optimization: analyzed Dynamics 365 safety keyword effectiveness for the Incident Response Team (IRT), cutting false-positive safety escalations by 45% and lifting post-validation SLA from 98.76% to 99.92%.',0],
+   ['Achieved 100% SLA compliance (1.67-day average resolution) as SV Case Manager.',0],
+   ['Commercial & Telesales Analytics (TAM & Tele-Incubation): built merchant intelligence, daily productivity, OKR, and QA coaching dashboards.',0],
+   ['Supported Telesales GMV growth (+38.5% MoM to USD 469,014), MEX Lending (USD 125,228), and OVO Nabung user acquisition (9,506 vs. 6,000 target).',0],
+   ['AI Enablement & Process Automation (GIBRAN AI adoption program): led hands-on workshops in BriX, Cursor, and prompt engineering for 27+ QA and Service Success members, raising average AI active days +188% (32.7 to 94.3).',0],
+   ['Automated monthly OFIN lending audit reporting with Power BI Scheduler and Power Automate.',0],
+   ['Executive Reporting & Regional Collaboration: led strategy and data commentary for the monthly GS Indonesia Newsletter (40+ senior leaders).',0],
+   ['Collaborated with Regional GS Analytics on GCS Insight Central and the NorthStar Project; primary data responder for #ask-gsid-rsa.',0],
+   ['GrabKios & Early Operational Foundations (2016-2021): formulated OKRs, KPIs, and incentive models for Customer Experience (Livechat, Email, Social Media, Call) and Verification teams.',0],
+   ['Migrated legacy Tableau reports to Power BI and built automated tools including High Complaint Notifier, Knowledge Management Center, and Operations SOP Improvements.',0]]},
+  {co:'MNC Sky Vision, PT',title:'Customer Care Development & Communication',date:'Nov 2013 - Feb 2016',pts:[
+   ['Produced and analyzed Productivity and Quality Control reports across CE, WIC Branch Relations, and CCDC & Support departments.',0],
+   ['Proposed and implemented an improved correspondence system workflow, delivering timely executive reports.',0],
+   ['Launched the Customer Care Quiz Online platform; Web Administrator for the Customer Care Online Dictionary and Escalation Online portals.',0],
+   ['Monitored cross-departmental campaigns with actionable data analyses for internal and external stakeholders.',0]]}],
+ edu:{school:'STMIK Bidakara',deg:'Bachelor of Information Systems',meta:'Graduated 2013 · GPA 3.53/4.00'},
+ skills:['Power BI','Tableau','Apache Superset','SQL','Data Modeling','Data Mart','ETL & Schema Mapping','KPI & OKR','AWS','GCP','Dynamics 365','Power Automate','n8n','Zendesk Explore','Cursor','Claude','Prompt Engineering','DSAT Root Cause Analysis','CPT & CPC Optimization','Vendor Management (VMO)','SLA Governance','Stakeholder Management']
+};
+const REVIEW=[
+ {id:'r1',sev:'hi',t:'Grab-internal jargon is not explained',d:'SIGAP-DSAT, ADA, GIBRAN, RTFM, Stone Monkey, BriX, IRT and OFIN mean nothing to recruiters outside Grab. Add a short gloss once, inside the sentence, e.g. "BriX (Grab internal AI assistant)", so it reads well for humans and ATS.'},
+ {id:'r2',sev:'hi',t:'Bullets run too long',d:'Many bullets take 3 to 4 lines. Recruiters skim: split into 2 lines, start with a verb, put the measurable result at the end. Target: 2 lines max per bullet.'},
+ {id:'r3',sev:'mid',t:'USD figures have no basis',d:'"~$34,200/year estimated savings" and USD 469,014 GMV should carry a short basis (period, how it was calculated) so you can answer follow-ups in interviews. Check that they are cleared to share publicly.'},
+ {id:'r4',sev:'mid',t:'Headline for Data/BI roles',d:'Since you are aiming for data/BI, make a headline variant: "Senior Data & BI Analyst | Quality Analytics" (only as long as it matches your real level) and save it as a separate CV version.'},
+ {id:'r5',sev:'mid',t:'LinkedIn is missing',d:'Contact details are complete but there is no LinkedIn link. Recruiters often check it first.'},
+ {id:'r6',sev:'mid',t:'Five-line summary',d:'The summary packs many keywords into one paragraph. Consider 3 lines: role, 12+ years, and the three biggest proof points (DSAT+, GCP to AWS migration, InsightHub).'},
+ {id:'r7',sev:'ok',t:'PDF and cv.md match',d:'cv.md in the folder was built from "CV Amelia Yuniarti - ATS 2026.pdf". If the PDF is revised again, update cv.md too.'},
+ {id:'r8',sev:'ok',t:'What already works',d:'Measurable results in almost every bullet, clear analytics tools (Power BI, Tableau, SQL, AWS/GCP), grouped skills, reverse-chronological order, clear education and GPA.'}
+];
+const STATUSES=['Saved','Applied','Interview','Offer','Rejected'];
+const LEGACY={Disimpan:'Saved',Dilamar:'Applied',Penawaran:'Offer',Ditolak:'Rejected'};
+const normStatus=s=>LEGACY[s]||s;
+const LS_JOBS='pl_jobs_v1', LS_REV='pl_rev_v2', LS_VER='pl_ver_v1', LS_PICKS='li_picks_v1';
+const FOLLOW_DAYS=7;
+const DEFAULT_CV='CV Amelia Yuniarti - ATS 2026';
+
+/* ---------- Job Picks data (career-ops scan 20 Nov 2026, Jobstreet + Kalibrr; triage from job descriptions) ----------
+   tri: PASS / MARGINAL / FAIL (career-ops triage vs. brief). score: triage score out of 5 (estimate).
+   ev: full evaluation result once available: {score, rec, report} */
+const PICKS_SCANNED='20 Nov 2026';
+const PICKS=[
+ {id:'g22',co:'Grab (internal move)',role:'Business Excellence Assistant Manager',loc:'Jakarta',src:'Grab Careers',url:'https://www.grab.careers/en/jobs/744000131055359/business-excellence-assistant-manager/',posted:'2026-06-09',tri:'PASS',score:4.3,sal:'Not stated',why:'Data analysis, Power BI dashboards, automated pipelines and AI tools for business decisions. Same level as your current role.',flags:['Asks hands-on Python or R (not in your CV)','Posted ~5 months ago: confirm it is still open'],ev:{score:4.0,rec:'Apply. Check internal transfer rules first.',report:'Report #007'}},
+ {id:'g18',co:'Grab (internal move)',role:'Assistant Manager, Regional Performance Management',loc:'Jakarta',src:'Grab Careers',url:'https://www.grab.careers/en/jobs/744000148146069/assistant-manager-regional-performance-management/',posted:'2026-09-08',tri:'PASS',score:4.0,sal:'Not stated',why:'KPIs, performance standards and cadences with country teams and BPOs. Strong fit, but close to what you do now, not more data/BI.',flags:['Lateral move','Vendor contract/SLA negotiation not in your CV'],ev:{score:3.8,rec:'Consider. Good CV fit, but it does not move you toward data/BI.',report:'Report #006'}},
+ {id:'g10',co:'Grab (internal move)',role:'Senior Data Analyst, Compliance',loc:'Jakarta',src:'Grab Careers',url:'https://www.grab.careers/en/jobs/744000156227099/senior-data-analyst-compliance/',posted:'2026-10-19',tri:'MARGINAL',score:3.4,sal:'Not stated',why:'Regulatory reporting for OJK and Bank Indonesia, built on Airflow and Spark pipelines.',flags:['Airflow/Spark not in your CV'],ev:null},
+ {id:'g16',co:'Grab (internal move)',role:'Business Excellence Manager, Food',loc:'Jakarta',src:'Grab Careers',url:'https://www.grab.careers/en/jobs/744000151752489/business-excellence-manager-food/',posted:'2026-09-25',tri:'MARGINAL',score:3.3,sal:'Not stated',why:'Business planning, financial forecasting and target-setting for GrabFood Indonesia.',flags:['Finance/strategy-heavy','Manager level'],ev:null},
+ {id:'g3',co:'Grab (internal move)',role:'Senior Data Scientist (Analytics), Transaction Platform',loc:'Jakarta',src:'Grab Careers',url:'https://www.grab.careers/en/jobs/744000162029119/senior-data-scientist-analytics-transaction-platform/',posted:'2026-11-17',tri:'FAIL',score:2.4,sal:'Not stated',why:'Needs custom data science models and A/B testing. Other "Data Scientist" roles at Grab look the same.',flags:['Modelling-heavy'],ev:null},
+ {id:'p23',co:'NTT Indonesia Technology',role:'BI Developer',loc:'South Jakarta',src:'Kalibrr',url:'https://www.kalibrr.com/c/ntt-indonesia/jobs/240137/bi-developer',posted:'2026-10-30',tri:'PASS',score:4.2,sal:'Not stated',why:'Power BI, DAX, Power Query and SQL, 3+ years. Closest match to the data/BI direction.',flags:[],ev:{score:4.1,rec:'Apply. Ask about salary early; DAX, Power Query and Row-Level Security are not named in your CV.',report:'Report #003'}},
+ {id:'p19',co:'NTT Indonesia Technology',role:'Data Analyst',loc:'Central Jakarta',src:'Kalibrr',url:'https://www.kalibrr.com/c/ntt-indonesia/jobs/177787/data-analyst',posted:'2026-10-30',tri:'PASS',score:3.9,sal:'Not stated',why:'Reporting, data validation and reconciliation, 3+ years. Insurance experience preferred, not required.',flags:['Must be able to join immediately'],ev:{score:3.5,rec:'Consider. Confirm salary and start date first; the JD targets 3+ years, you have 12+.',report:'Report #002'}},
+ {id:'p11',co:'PT DSSE Energi Mas Utama',role:'Data Analyst - Technology Sector',loc:'Central Jakarta',src:'Jobstreet',url:'https://id.jobstreet.com/id/job/95807843',posted:'2026-11-10',tri:'PASS',score:3.9,sal:'Not stated',why:'Data analysis and visualization for a technology business unit, 2-5 years.',flags:['Min GPA 3.50 (yours is 3.53)'],ev:{score:3.9,rec:'Consider. Scoped at 2-5 years vs your 12+, so downlevel risk. Only worth it if base pay meets your salary floor.',report:'Report #004'}},
+ {id:'p6',co:'PT Star Sparta Indonesia',role:'Data Analyst Supervisor',loc:'North Jakarta',src:'Jobstreet',url:'https://id.jobstreet.com/id/job/95974499',posted:'2026-11-18',tri:'PASS',score:3.9,sal:'Not stated',why:'Standard reports and dashboards, cross-department data requests.',flags:['Asks 3 yrs as DA supervisor','Distribution / FMCG preferred'],ev:{score:3.7,rec:'Consider. Ask for salary range and reporting line first; your CV shows no supervisor title or direct reports.',report:'Report #005'}},
+ {id:'p20',co:'PT Pantja Artha Niaga',role:'Data Analyst Leader',loc:'Central Jakarta',src:'Kalibrr',url:'https://www.kalibrr.com/c/pt-panen-artha-nusa/jobs/275743/data-analyst-leader',posted:'2026-11-16',tri:'PASS',score:3.8,sal:'Not stated',why:'Sales-ops dashboards, KPI indicators and process standardization.',flags:['FMCG experience required (your gap)'],ev:{score:3.7,rec:'Consider. Clarify the "Leader" scope (your CV claims no line management) and the salary.',report:'Report #001'}},
+ {id:'p2',co:'Private Advertiser (FMCG distributor)',role:'Data Analyst',loc:'East Jakarta',src:'Jobstreet',url:'https://id.jobstreet.com/id/job/95225815',posted:'2026-10-29',tri:'MARGINAL',score:3.4,sal:'Not stated',why:'Mostly sales-report verification and sales-force incentive calculation.',flags:['Below your level'],ev:null},
+ {id:'p4',co:'PT Metta Sinar Sejahtera',role:'Logistics Data Analyst',loc:'West Jakarta',src:'Jobstreet',url:'https://id.jobstreet.com/id/job/95411667',posted:'2026-10-21',tri:'MARGINAL',score:3.3,sal:'Not stated',why:'Logistics KPIs and Power BI, but asks 5 years in logistics/supply chain.',flags:['Domain gap'],ev:null},
+ {id:'p10',co:'PT Ignite Indonesia',role:'BI Developer (Snowflake)',loc:'South Jakarta',src:'Jobstreet',url:'https://id.jobstreet.com/id/job/95847034',posted:'2026-11-12',tri:'MARGINAL',score:3.3,sal:'Not stated',why:'Good BI fit, but needs 2 years of Snowflake plus a CS/IT degree.',flags:['Snowflake gap','1-year contract'],ev:null},
+ {id:'p5',co:'PT Chateraise Gobel Indonesia',role:'Sales Data Analyst',loc:'South Jakarta',src:'Jobstreet',url:'https://id.jobstreet.com/id/job/95713076',posted:'2026-11-05',tri:'MARGINAL',score:3.1,sal:'Not stated',why:'Excel-based sales dashboards for retail outlets, 2-3 years.',flags:['Junior-ish scope'],ev:null},
+ {id:'p15',co:'PT Trinusa Travelindo',role:'Pricing Senior Data Analyst',loc:'Jakarta',src:'Jobstreet',url:'https://id.jobstreet.com/id/job/95468692',posted:'2026-10-23',tri:'MARGINAL',score:3.1,sal:'Not stated',why:'Heavy on advanced models, segmentation and experiments.',flags:['Modelling-heavy'],ev:null},
+ {id:'p7',co:'Yayasan Hutan Tropis',role:'Sustainability Data Analyst (Senior Officer)',loc:'Jakarta',src:'Jobstreet',url:'https://id.jobstreet.com/id/job/95664758',posted:'2026-11-03',tri:'MARGINAL',score:3.0,sal:'Not stated',why:'Data role at a forestry non-profit. Different domain and pay norms.',flags:['Non-profit'],ev:null},
+ {id:'p16',co:'PT Universal Agri Bisnisindo',role:'HR Data Analytics',loc:'South Jakarta',src:'Jobstreet',url:'https://id.jobstreet.com/id/job/95414183',posted:'2026-10-21',tri:'MARGINAL',score:3.0,sal:'Not stated',why:'HR dashboards (headcount, turnover). Data skills transfer, domain does not.',flags:['HR domain'],ev:null},
+ {id:'p22',co:'PT Evo Manufacturing Indonesia',role:'Consumer Insight & Data Analytics SPV',loc:'Palembang',src:'Kalibrr',url:'https://www.kalibrr.com/c/pt-evo-manufacturing-indonesia/jobs/275589/consumer-insight-data-analytics-spv',posted:'2026-11-11',tri:'MARGINAL',score:3.0,sal:'Not stated',why:'Consumer insight and dashboards, 3-5 years.',flags:['Requires relocation to Palembang'],ev:null},
+ {id:'p1',co:'PT Busana Aktif Mandiri',role:'Retail Business Data Analyst',loc:'Central Jakarta',src:'Jobstreet',url:'https://id.jobstreet.com/id/job/95823345',posted:'2026-11-11',tri:'FAIL',score:2.0,sal:'Rp 6-8M / month',why:'Pay ceiling is below your salary floor.',flags:['Below salary floor'],ev:null},
+ {id:'p3',co:'PT Kinarya Alihdaya Mandiri',role:'Data Analyst',loc:'South Jakarta',src:'Jobstreet',url:'https://id.jobstreet.com/id/job/95910979',posted:'2026-11-16',tri:'FAIL',score:2.0,sal:'Rp 5.7-6M / month',why:'Pay ceiling is below your floor, and it is Python/Hadoop-centred.',flags:['Below salary floor'],ev:null},
+ {id:'p9',co:'PT Nusantara Sakti Group',role:'Finance Data Analyst',loc:'West Jakarta',src:'Jobstreet',url:'https://id.jobstreet.com/id/job/95503060',posted:'2026-10-26',tri:'FAIL',score:2.0,sal:'Rp 7-10M / month',why:'Pay ceiling is below your floor.',flags:['Below salary floor'],ev:null},
+ {id:'p13',co:'Floothink 360 Digital Agency',role:'Data Analyst / Digital Marketing Analyst',loc:'South Jakarta',src:'Jobstreet',url:'https://id.jobstreet.com/id/job/95401237',posted:'2026-10-21',tri:'FAIL',score:2.0,sal:'Rp 6-6.5M / month',why:'Pay ceiling is below your floor.',flags:['Below salary floor'],ev:null},
+ {id:'p8',co:'PT XCMG Group Indonesia',role:'Service Data Analyst (Mandarin Speaker)',loc:'North Jakarta',src:'Jobstreet',url:'https://id.jobstreet.com/id/job/95964538',posted:'2026-11-18',tri:'FAIL',score:2.0,sal:'Not stated',why:'Requires fluent Mandarin.',flags:['Language requirement'],ev:null},
+ {id:'p14',co:'PT Alpen Food Industry',role:'HR Data Analyst (Mandarin Speaker)',loc:'North Jakarta',src:'Jobstreet',url:'https://id.jobstreet.com/id/job/95582214',posted:'2026-10-29',tri:'FAIL',score:2.0,sal:'Not stated',why:'Requires fluent Mandarin.',flags:['Language requirement'],ev:null},
+ {id:'p12',co:'PT Global Jet Express',role:'Network Development Staff (Data Analyst)',loc:'North Jakarta',src:'Jobstreet',url:'https://id.jobstreet.com/id/job/95846674',posted:'2026-11-12',tri:'FAIL',score:2.8,sal:'Not stated',why:'Logistics operations and procurement, not analytics-first.',flags:['Role mismatch'],ev:null},
+ {id:'p17',co:'PT Akulaku Finance',role:'Finance Data Analyst',loc:'Jakarta',src:'Jobstreet',url:'https://id.jobstreet.com/id/job/95572071',posted:'2026-10-29',tri:'FAIL',score:2.9,sal:'Not stated',why:'1-2 years level with lots of data entry.',flags:['Too junior'],ev:null},
+ {id:'p21',co:'GTech Group',role:'Customer Data Analyst / MAPCLUB',loc:'South Jakarta',src:'Kalibrr',url:'https://www.kalibrr.com/c/pt-gtech-digital-asia/jobs/275869/customer-data-analyst-mapclub',posted:'2026-11-18',tri:'FAIL',score:2.5,sal:'Not stated',why:'Explicitly a junior reporting role.',flags:['Too junior'],ev:null},
+ {id:'p18',co:'PT SMART Tbk',role:'R2R Accounting & Reporting Analyst',loc:'South Jakarta',src:'Jobstreet',url:'https://id.jobstreet.com/id/job/95773455',posted:'2026-11-09',tri:'FAIL',score:1.5,sal:'Not stated',why:'General-ledger accounting, not data/BI.',flags:['Role mismatch'],ev:null}
+];
+
+/* ---------- Storage: db when available, otherwise this browser ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function lsGet(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+const fixJob=j=>Object.assign({},j,{status:normStatus(j.status)});
+let jobs=lsGet(LS_JOBS,[]).map(fixJob);
+let revDone=lsGet(LS_REV,{});
+let versions=lsGet(LS_VER,[DEFAULT_CV]);
+let decisions=lsGet(LS_PICKS,{});
+if(!versions.includes(DEFAULT_CV))versions.unshift(DEFAULT_CV);
+let jobCol=null, metaDoc=null;
+
+function setSync(ok,txt){$('#dot').className='dot'+(ok?' ok':'');$('#syncTxt').textContent=txt}
+async function initDb(){
+  try{
+    if(!window.claude||!claude.use) return;
+    const timeout=new Promise(r=>setTimeout(()=>r(null),10000));
+    const [db,user]=await Promise.race([Promise.all([claude.use('db'),claude.use('user')]),timeout.then(()=>[null,null])]);
+    if(!db||!user) return;
+    const id=await user.id();
+    // data/users/<id> is a collection: jobs are docs with j... ids, settings live in the 'settings' doc
+    jobCol=db.collection('data/users/'+id);
+    metaDoc=jobCol.doc('settings');
+    jobCol.onSnapshot(snap=>{
+      const docs=snap.docs||snap;
+      const rows=[];
+      docs.forEach(d=>{if(d.id==='settings')return;const v=typeof d.data==='function'?d.data():d;if(v)rows.push(fixJob(Object.assign({},v,{id:d.id||v.id})))});
+      // migration: jobs that only exist in this browser get pushed to the db once
+      if(!rows.length&&jobs.length&&!window.__migrated){window.__migrated=true;jobs.forEach(j=>jobCol.doc(j.id).set(j));return}
+      jobs=rows;lsSet(LS_JOBS,jobs);render();renderPicks();
+    },()=>setSync(false,'Saved in this browser'));
+    metaDoc.onSnapshot(s=>{
+      // skip the echo of our own just-saved write: it can arrive late and undo a newer tick
+      if(Date.now()-lastMetaWrite<5000)return;
+      const v=typeof s.data==='function'?s.data():null;
+      if(v){if(v.versions)versions=v.versions;if(v.revDone)revDone=v.revDone;if(v.picks)decisions=v.picks;renderCv();renderPicks()}
+    },()=>{});
+    setSync(true,'Saved privately to your account');
+  }catch(e){setSync(false,'Saved in this browser')}
+}
+let lastMetaWrite=0;
+function saveMeta(){lastMetaWrite=Date.now();lsSet(LS_REV,revDone);lsSet(LS_VER,versions);lsSet(LS_PICKS,decisions);if(metaDoc){try{metaDoc.set({versions,revDone,picks:decisions})}catch(e){}}}
+function saveJob(j){
+  const i=jobs.findIndex(x=>x.id===j.id); if(i>=0)jobs[i]=j; else jobs.unshift(j);
+  lsSet(LS_JOBS,jobs); if(jobCol){try{jobCol.doc(j.id).set(j)}catch(e){}} render();renderPicks();
+}
+function removeJob(id){jobs=jobs.filter(j=>j.id!==id);lsSet(LS_JOBS,jobs);if(jobCol){try{jobCol.doc(id).delete()}catch(e){}}render();renderPicks()}
+
+/* ---------- Dates ---------- */
+const today=()=>new Date().toISOString().slice(0,10);
+function daysSince(d){if(!d)return null;return Math.floor((Date.now()-new Date(d+'T00:00:00').getTime())/864e5)}
+function fmt(d){if(!d)return '-';const [y,m,dd]=d.split('-');const mn=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];return +dd+' '+mn[+m-1]+' '+y}
+function needsFollow(j){return j.status==='Applied'&&daysSince(j.dateApplied)!==null&&daysSince(j.dateApplied)>=FOLLOW_DAYS}
+
+/* ---------- Render: Job Picks ---------- */
+let pickFilter='Top picks';
+const PICK_FILTERS={'Top picks':p=>p.tri==='PASS','Maybe':p=>p.tri==='MARGINAL','Filtered out':p=>p.tri==='FAIL','Interested':p=>decisions[p.id]==='interested','All':()=>true};
+const VERDICT={PASS:'Top pick',MARGINAL:'Maybe',FAIL:'Filtered out'};
+const inTracker=p=>jobs.some(j=>j.url&&j.url===p.url);
+function renderPicks(){
+  const c=f=>PICKS.filter(PICK_FILTERS[f]).length;
+  const reviewed=PICKS.filter(p=>decisions[p.id]).length;
+  $('#pickTiles').innerHTML=
+   `<div class="tile"><b>${c('Top picks')}</b><span>Top picks</span></div>`+
+   `<div class="tile"><b>${c('Maybe')}</b><span>Maybe</span></div>`+
+   `<div class="tile"><b>${c('Filtered out')}</b><span>Filtered out</span></div>`+
+   `<div class="tile"><b>${c('Interested')}</b><span>Marked interested</span></div>`+
+   `<div class="tile"><b>${reviewed}/${PICKS.length}</b><span>Reviewed</span></div>`;
+  $('#pickNote').textContent=`Scanned ${PICKS_SCANNED} on Jobstreet, Kalibrr and Grab Careers (Glints blocks the scanner; LinkedIn not covered yet). Cards without a "Full evaluation" line are quick estimates out of 5 from the job description; the 7 top picks have full evaluations (reports in the career-ops folder). Salary is stated on only a few postings, so your salary floor is checked only where a number is shown.`;
+  $('#pickChips').innerHTML=Object.keys(PICK_FILTERS).map(f=>`<button class="chip" aria-pressed="${pickFilter===f}" data-pf="${f}">${f} (${c(f)})</button>`).join('');
+  const rows=PICKS.filter(PICK_FILTERS[pickFilter]).sort((a,b)=>((b.ev?b.ev.score:b.score)-(a.ev?a.ev.score:a.score)));
+  $('#pickList').innerHTML=rows.length?rows.map(pickCard).join(''):`<div class="empty">Nothing in this filter yet.</div>`;
+}
+function pickCard(p){
+  const d=decisions[p.id];
+  const tracked=inTracker(p);
+  const flags=p.flags.map(f=>`<span class="flag w">${esc(f)}</span>`).join('');
+  const ev=p.ev?`<div class="ev">Full evaluation: <b>${p.ev.score.toFixed(1)}/5</b> · ${esc(p.ev.rec)}${p.ev.report?` · <span style="font-family:var(--mono)">${esc(p.ev.report)}</span>`:''}</div>`:'';
+  return `<article class="job v-${p.tri}">
+   <div><h3>${esc(p.role)}</h3><div class="co">${esc(p.co)} · ${esc(p.loc)}</div></div>
+   <div class="acts"><span class="pill p-${p.tri}">${VERDICT[p.tri]} · ${p.score.toFixed(1)}</span></div>
+   <p class="note">${esc(p.why)}</p>
+   ${flags?`<div class="flags">${flags}</div>`:''}
+   ${ev}
+   <div class="meta"><span>Salary <b>${esc(p.sal)}</b></span><span>Posted <b>${fmt(p.posted)}</b></span><span>Source <b>${esc(p.src)}</b></span><a href="${esc(p.url)}" target="_blank" rel="noopener" style="color:var(--accent)">Open posting</a></div>
+   <div class="acts" style="grid-column:1/-1;justify-content:flex-start">
+     <button class="btn ghost small" data-pick="${p.id}" data-act="interested" aria-pressed="${d==='interested'}">Interested</button>
+     <button class="btn ghost small" data-pick="${p.id}" data-act="skip" aria-pressed="${d==='skip'}">Skip</button>
+     <button class="btn small" data-pick="${p.id}" data-act="track" ${tracked?'disabled':''}>${tracked?'In tracker':'Save to tracker'}</button>
+   </div>
+  </article>`;
+}
+$('#pickChips').addEventListener('click',e=>{const f=e.target.closest('[data-pf]');if(f){pickFilter=f.dataset.pf;renderPicks()}});
+$('#pickList').addEventListener('click',e=>{
+  const b=e.target.closest('[data-pick]');if(!b||b.disabled)return;
+  const p=PICKS.find(x=>x.id===b.dataset.pick);if(!p)return;
+  if(b.dataset.act==='track'){
+    saveJob({id:'j'+Date.now().toString(36),company:p.co,title:p.role,location:p.loc,salary:p.sal==='Not stated'?'':p.sal,url:p.url,status:'Saved',
+      source:p.src,dateFound:today(),dateApplied:'',cv:'',notes:p.why+(p.flags.length?'\nWatch: '+p.flags.join('; '):''),updatedAt:new Date().toISOString(),createdAt:new Date().toISOString()});
+    decisions[p.id]=decisions[p.id]||'interested';saveMeta();renderPicks();
+  }else{
+    decisions[p.id]=decisions[p.id]===b.dataset.act?undefined:b.dataset.act;
+    if(!decisions[p.id])delete decisions[p.id];
+    saveMeta();renderPicks();
+  }
+});
+
+/* ---------- Render: tracker ---------- */
+let filter='All';
+function render(){
+  const n=s=>jobs.filter(j=>j.status===s).length;
+  const fu=jobs.filter(needsFollow).length;
+  $('#tiles').innerHTML=
+   `<div class="tile"><b>${jobs.length}</b><span>Total tracked</span></div>`+
+   `<div class="tile"><b>${n('Applied')}</b><span>Applied</span></div>`+
+   `<div class="tile"><b>${n('Interview')}</b><span>In interview</span></div>`+
+   `<div class="tile"><b>${n('Offer')}</b><span>Offers</span></div>`+
+   `<div class="tile ${fu?'alert':''}"><b>${fu}</b><span>Needs follow-up (${FOLLOW_DAYS}+ days)</span></div>`;
+  $('#chips').innerHTML=['All',...STATUSES].map(s=>`<button class="chip" aria-pressed="${filter===s}" data-f="${s}">${s}${s==='All'?'':' ('+n(s)+')'}</button>`).join('');
+  const q=$('#q').value.trim().toLowerCase();
+  const rows=jobs.filter(j=>(filter==='All'||j.status===filter)&&(!q||(j.company+' '+j.title).toLowerCase().includes(q)))
+    .sort((a,b)=>(b.updatedAt||'').localeCompare(a.updatedAt||''));
+  $('#list').innerHTML=rows.length?rows.map(jobCard).join(''):
+   `<div class="empty">${jobs.length?'No jobs match this filter.':'No jobs yet. Save one from Job Picks or hit "Add job", then change the status when you apply.'}</div>`;
+}
+function jobCard(j){
+  const f=needsFollow(j)?`<span class="pill fu">Follow up: ${daysSince(j.dateApplied)} days</span>`:'';
+  const link=j.url?`<a href="${esc(j.url)}" target="_blank" rel="noopener" style="color:var(--accent)">Open posting</a>`:'';
+  return `<article class="job s-${j.status}">
+   <div><h3>${esc(j.title)}</h3><div class="co">${esc(j.company)}${j.location?' · '+esc(j.location):''}</div></div>
+   <div class="acts"><span class="pill p-${j.status}">${j.status}</span>${f}<button class="btn ghost small" data-edit="${j.id}">Edit</button></div>
+   <div class="meta">
+     <span>Found <b>${fmt(j.dateFound)}</b></span>
+     <span>Applied <b>${fmt(j.dateApplied)}</b></span>
+     ${j.cv?`<span>CV <b>${esc(j.cv)}</b></span>`:''}
+     ${j.salary?`<span>Salary <b>${esc(j.salary)}</b></span>`:''}
+     ${j.source?`<span>Source <b>${esc(j.source)}</b></span>`:''}
+     ${link}
+   </div>
+   ${j.notes?`<p class="note">${esc(j.notes)}</p>`:''}
+  </article>`;
+}
+
+/* ---------- Form ---------- */
+function fillSelects(){
+  $('#f_status').innerHTML=STATUSES.map(s=>`<option>${s}</option>`).join('');
+  $('#f_cv').innerHTML='<option value="">Not sent yet</option>'+versions.map(v=>`<option>${esc(v)}</option>`).join('');
+}
+let editing=null;
+function openForm(j){
+  fillSelects(); editing=j?j.id:null;
+  $('#mt').textContent=j?'Edit job':'Add job';
+  $('#delBtn').hidden=!j;
+  const v=j||{status:'Saved',dateFound:today()};
+  $('#f_company').value=v.company||'';$('#f_title').value=v.title||'';$('#f_loc').value=v.location||'';$('#f_sal').value=v.salary||'';
+  $('#f_url').value=v.url||'';$('#f_status').value=v.status;$('#f_src').value=v.source||'';
+  $('#f_found').value=v.dateFound||'';$('#f_applied').value=v.dateApplied||'';
+  $('#f_cv').value=v.cv||'';$('#f_notes').value=v.notes||'';
+  $('#ov').hidden=false;$('#f_company').focus();
+}
+function closeForm(){$('#ov').hidden=true}
+$('#addBtn').onclick=()=>openForm(null);
+$('#cancelBtn').onclick=closeForm;
+$('#ov').addEventListener('mousedown',e=>{if(e.target.id==='ov')closeForm()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)closeForm()});
+$('#f_status').addEventListener('change',()=>{ // auto-fill the applied date
+  if($('#f_status').value==='Applied'&&!$('#f_applied').value)$('#f_applied').value=today();
+});
+$('#form').addEventListener('submit',e=>{
+  e.preventDefault();
+  const old=editing?jobs.find(x=>x.id===editing):null;
+  saveJob({id:editing||('j'+Date.now().toString(36)),company:$('#f_company').value.trim(),title:$('#f_title').value.trim(),
+    location:$('#f_loc').value.trim(),salary:$('#f_sal').value.trim(),url:$('#f_url').value.trim(),status:$('#f_status').value,
+    source:$('#f_src').value.trim(),dateFound:$('#f_found').value,dateApplied:$('#f_applied').value,cv:$('#f_cv').value,
+    notes:$('#f_notes').value.trim(),updatedAt:new Date().toISOString(),createdAt:old?old.createdAt:new Date().toISOString()});
+  closeForm();
+});
+$('#delBtn').onclick=()=>{ // two-step confirm without confirm()
+  const b=$('#delBtn');
+  if(b.dataset.arm){removeJob(editing);b.dataset.arm='';b.textContent='Delete';closeForm()}
+  else{b.dataset.arm='1';b.textContent='Click again to delete';setTimeout(()=>{b.dataset.arm='';b.textContent='Delete'},3000)}
+};
+$('#chips').addEventListener('click',e=>{const f=e.target.closest('[data-f]');if(f){filter=f.dataset.f;render()}});
+$('#list').addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(b)openForm(jobs.find(j=>j.id===b.dataset.edit))});
+$('#q').addEventListener('input',render);
+
+/* ---------- Render: CV ---------- */
+function renderCv(){
+  $('#cvView').innerHTML=`<h2>${esc(CV.name)}</h2><div class="role">${esc(CV.role)}</div><div class="contact">${esc(CV.contact)}</div>
+   <h3>Summary</h3><p style="margin:0">${esc(CV.summary)}</p>
+   <h3>Experience</h3>`+CV.exp.map(e=>`<div class="exp"><h4>${esc(e.title)}</h4><div class="sub">${esc(e.co)} · ${esc(e.date)}</div><ul>${e.pts.map(p=>`<li class="${p[1]?'flag':''}">${esc(p[0])}</li>`).join('')}</ul></div>`).join('')+
+   `<h3>Education</h3><div class="exp"><h4>${esc(CV.edu.deg)}</h4><div class="sub">${esc(CV.edu.school)} · ${esc(CV.edu.meta)}</div></div>
+   <h3>Skills</h3><ul class="skills">${CV.skills.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`;
+  const done=REVIEW.filter(r=>r.sev!=='ok'&&revDone[r.id]).length, total=REVIEW.filter(r=>r.sev!=='ok').length;
+  $('#revProgress').textContent=done+' of '+total+' fixes done';
+  const lab={hi:'Important',mid:'Suggestion',ok:'Good'};
+  $('#rev').innerHTML=REVIEW.map(r=>`<label class="${revDone[r.id]?'done':''}"><input type="checkbox" data-r="${r.id}" ${revDone[r.id]?'checked':''} ${r.sev==='ok'?'disabled':''}><span class="t"><span class="sev ${r.sev}">${lab[r.sev]}</span>${esc(r.t)}</span><span class="d">${esc(r.d)}</span></label>`).join('');
+  $('#verList').innerHTML=versions.map((v,i)=>{const k=jobs.filter(j=>j.cv===v).length;return `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span style="font-family:var(--mono);font-size:13px">${esc(v)} <small style="color:var(--muted)">· used in ${k} ${k===1?'application':'applications'}</small></span>${versions.length>1?`<button class="btn danger small" data-delver="${i}">Delete</button>`:''}</div>`}).join('');
+}
+$('#rev').addEventListener('change',e=>{const c=e.target.closest('[data-r]');if(c){revDone[c.dataset.r]=c.checked;saveMeta();renderCv()}});
+$('#verForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#verName').value.trim();if(v&&!versions.includes(v)){versions.push(v);$('#verName').value='';saveMeta();renderCv()}});
+$('#verList').addEventListener('click',e=>{const b=e.target.closest('[data-delver]');if(b){versions.splice(+b.dataset.delver,1);saveMeta();renderCv()}});
+
+/* ---------- CV match ---------- */
+const STOP=new Set(('a an and are as at be by for from has have in is it its of on or that the their this to we will with you your our they not but can more other all any about into over such than who what which when where how also able etc per via using use used within across including include must should may well new need needs work working role roles team teams job company years year experience skills skill ability strong good great plus preferred required requirements responsibilities responsible dan yang di ke dari untuk dengan pada dalam atau adalah akan ini itu juga serta oleh sebagai dapat agar lebih para kami kamu anda memiliki minimal pengalaman kemampuan tahun mampu bekerja').split(' '));
+function tokens(t){return (t.toLowerCase().match(/[a-z][a-z+#.\-]{1,}/g)||[]).map(w=>w.replace(/[.\-]+$/,'')).filter(w=>w.length>2&&!STOP.has(w))}
+function stem(w){return w.replace(/(ing|ed|es|s)$/,'')}
+function cvText(){return [CV.role,CV.summary,CV.exp.map(e=>e.title+' '+e.pts.map(p=>p[0]).join(' ')).join(' '),CV.edu.deg,CV.skills.join(' ')].join(' ')}
+const MATCH_EMPTY='<p class="hint" style="margin:0">Results show up here: job keywords already in your CV and the ones missing.</p>';
+$('#runMatch').onclick=()=>{
+  const jd=$('#jd').value.trim(); const out=$('#matchOut');
+  if(jd.length<40){out.innerHTML='<p class="hint" style="margin:0">Paste a fuller job description first.</p>';return}
+  const freq={}; tokens(jd).forEach(w=>{const s=stem(w);freq[s]=(freq[s]||0)+1;});
+  const top=Object.entries(freq).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,30).map(x=>x[0]);
+  const cvSet=new Set(tokens(cvText()).map(stem));
+  const cvStr=cvText().toLowerCase();
+  const hit=top.filter(w=>cvSet.has(w)||cvStr.includes(w)), miss=top.filter(w=>!hit.includes(w));
+  const pct=Math.round(hit.length/top.length*100);
+  out.innerHTML=`<div class="score">${pct}%</div><div class="hint">${hit.length} of the top ${top.length} job keywords are already in your CV.</div>
+   <h3 style="font-size:14px">Already in your CV</h3><div class="kw">${hit.map(w=>`<span class="y">${esc(w)}</span>`).join('')||'<span class="hint">None yet</span>'}</div>
+   <h3 style="font-size:14px;margin-top:14px">Not in your CV yet</h3><div class="kw">${miss.map(w=>`<span class="n">${esc(w)}</span>`).join('')||'<span class="hint">All covered</span>'}</div>
+   <p class="hint" style="margin-top:14px">Only add missing words if they match your real experience. Generic words are not always important, so read the posting too.</p>`;
+};
+$('#clearMatch').onclick=()=>{$('#jd').value='';$('#matchOut').innerHTML=MATCH_EMPTY};
+
+/* ---------- Export CSV (for career-ops: node import-tracker.mjs file.csv) ---------- */
+const csvCell=v=>{const s=String(v==null?'':v);return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+let dl=null;
+if(window.claude&&claude.use)claude.use('downloads').then(d=>{dl=d;if(d)$('#exportBtn').hidden=false}).catch(()=>{});
+$('#exportBtn').onclick=async()=>{
+  if(!dl||!jobs.length){setSync(!!jobCol,jobs.length?'Export not available':'No jobs to export yet');return}
+  const head=['Company','Role','Status','Date Applied','URL','Location','Notes'];
+  const rows=jobs.map(j=>[j.company,j.title,j.status,j.dateApplied||'',j.url||'',j.location||'',
+    [j.notes,j.cv?'CV: '+j.cv:'',j.source?'Source: '+j.source:'',j.salary?'Salary: '+j.salary:''].filter(Boolean).join('; ')]);
+  const csv=[head,...rows].map(r=>r.map(csvCell).join(',')).join('\n');
+  try{await dl.save({filename:'locked-in-jobs.csv',data:csv})}catch(e){}
+};
+
+/* ---------- Tabs ---------- */
+document.querySelectorAll('nav.tabs button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('nav.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  document.querySelectorAll('section.panel').forEach(p=>p.hidden=p.id!=='tab-'+b.dataset.tab);
+}));
+
+render();renderCv();renderPicks();initDb();
+</script>
+</body>
+</html>
